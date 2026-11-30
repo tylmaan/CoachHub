@@ -30,6 +30,8 @@ interface PlayerStatsPageViewProps {
     sortField: SortField;
     sortAsc: boolean;
     onSort: (field: SortField) => void;
+    search: string;
+    onSearchChange: (value: string) => void;
 }
 
 function sortHeader(label: string, icon: React.ReactNode, field: SortField, sortField: SortField, sortAsc: boolean, onSort: (field: SortField) => void) {
@@ -55,7 +57,9 @@ export function PlayerStatsPageView({
     onSeasonChange,
     sortField,
     sortAsc,
-    onSort
+    onSort,
+    search,
+    onSearchChange
 }: PlayerStatsPageViewProps) {
     return (
         <>
@@ -63,20 +67,29 @@ export function PlayerStatsPageView({
                 <Typography variant="h4">
                     Statystyki zawodników
                 </Typography>
-                <TextField
-                    select
-                    size="small"
-                    label="Sezon"
-                    value={season}
-                    onChange={(e) => onSeasonChange(e.target.value)}
-                    sx={{ minWidth: 160, width: { xs: "100%", sm: "auto" } }}
-                >
-                    {seasons.map((s) => (
-                        <MenuItem key={s} value={s}>
-                            {s}
-                        </MenuItem>
-                    ))}
-                </TextField>
+                <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", width: { xs: "100%", sm: "auto" } }}>
+                    <TextField
+                        size="small"
+                        placeholder="Szukaj zawodnika..."
+                        value={search}
+                        onChange={(e) => onSearchChange(e.target.value)}
+                        sx={{ flex: { xs: '1 1 100%', sm: '0 1 auto' } }}
+                    />
+                    <TextField
+                        select
+                        size="small"
+                        label="Sezon"
+                        value={season}
+                        onChange={(e) => onSeasonChange(e.target.value)}
+                        sx={{ minWidth: 160, width: { xs: "100%", sm: "auto" } }}
+                    >
+                        {seasons.map((s) => (
+                            <MenuItem key={s} value={s}>
+                                {s}
+                            </MenuItem>
+                        ))}
+                    </TextField>
+                </Box>
             </Box>
             
             <TableContainer component={Paper}>
@@ -93,6 +106,13 @@ export function PlayerStatsPageView({
                         </TableRow>
                     </TableHead>
                     <TableBody>
+                        {stats.length === 0 && (
+                            <TableRow>
+                                <TableCell colSpan={7} align="center">
+                                    Brak zawodników spełniających kryteria wyszukiwania.
+                                </TableCell>
+                            </TableRow>
+                        )}
                         {stats.map((s) => (
                             <TableRow key={s.playerId}>
                                 <TableCell>

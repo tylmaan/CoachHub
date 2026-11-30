@@ -134,11 +134,12 @@ describe('player statistics', () => {
     expect(await screen.findByText('Adam Nowak')).toBeInTheDocument()
   })
 
-  it('shows an empty table when there are no statistics', async () => {
+  it('shows a message instead of rows when there are no statistics', async () => {
     setup([])
 
     await screen.findByText('Statystyki zawodników', { selector: 'h4' })
-    expect(screen.getAllByRole('row')).toHaveLength(1)
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+    expect(screen.getByText('Brak zawodników spełniających kryteria wyszukiwania.')).toBeInTheDocument()
   })
 
   it('shows an error when the statistics cannot be loaded', async () => {
@@ -153,5 +154,91 @@ describe('player statistics', () => {
     await screen.findByText('Adam Nowak')
 
     expect(screen.getByLabelText('Wróć')).toHaveAttribute('href', '/stats')
+  })
+
+  describe('searching', () => {
+    const search = () => screen.getByPlaceholderText('Szukaj zawodnika...')
+
+    it('finds a player by last name, ignoring case', async () => {
+      const { user } = setup()
+      await screen.findByText('Adam Nowak')
+
+      await user.type(search(), 'KOWAL')
+
+      expect(names()).toEqual(['JKJan Kowalski'])
+    })
+
+    it('finds a player by first name as well', async () => {
+      const { user } = setup()
+      await screen.findByText('Adam Nowak')
+
+      await user.type(search(), 'piotr')
+
+      expect(names()).toEqual(['PZPiotr Zieliński'])
+    })
+
+    it('ignores Polish letters, including ł', async () => {
+      const { user } = setup([
+        row({ playerId: 5, firstName: 'Łukasz', lastName: 'Łukaszewski', goals: 1 }),
+        row({ playerId: 6, firstName: 'Piotr', lastName: 'Zieliński', goals: 0 }),
+      ])
+      await screen.findByText('Łukasz Łukaszewski')
+
+      await user.type(search(), 'lukasz')
+      expect(names()).toEqual(['ŁŁŁukasz Łukaszewski'])
+
+      await user.clear(search())
+      await user.type(search(), 'zielinski')
+      expect(names()).toEqual(['PZPiotr Zieliński'])
+    })
+
+    it('searches only within the selected season', async () => {
+      const { user } = setup()
+      await screen.findByText('Adam Nowak')
+
+      await user.type(search(), 'timer')
+
+      expect(screen.queryByText('Old Timer')).not.toBeInTheDocument()
+      expect(screen.getByText('Brak zawodników spełniających kryteria wyszukiwania.')).toBeInTheDocument()
+    })
+
+    it('keeps the order of the current sorting', async () => {
+      const { user } = setup()
+      await screen.findByText('Adam Nowak')
+
+      await user.type(search(), 'a')
+
+      expect(names()).toEqual(['ANAdam Nowak', 'JKJan Kowalski'])
+    })
+
+    it('shows everyone again when the search is cleared', async () => {
+      const { user } = setup()
+      await screen.findByText('Adam Nowak')
+      await user.type(search(), 'nowak')
+      expect(names()).toEqual(['ANAdam Nowak'])
+
+      await user.clear(search())
+
+      expect(names()).toEqual(['ANAdam Nowak', 'JKJan Kowalski', 'PZPiotr Zieliński'])
+    })
+
+    it('is remembered while the user stays in the session', async () => {
+      const { user } = setup()
+      await screen.findByText('Adam Nowak')
+
+      await user.type(search(), 'nowak')
+
+      expect(sessionStorage.getItem('playerStats.search')).toBe('"nowak"')
+    })
+
+    it('starts with the remembered search', async () => {
+      sessionStorage.setItem('playerStats.search', '"zielinski"')
+      setup()
+
+      await screen.findByText('Piotr Zieliński')
+
+      expect(names()).toEqual(['PZPiotr Zieliński'])
+      expect(search()).toHaveValue('zielinski')
+    })
   })
 })
