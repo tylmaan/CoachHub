@@ -43,7 +43,7 @@ public class MatchesController : ControllerBase
         if (existing is not null && existing.Date == match.Date && existing.Status == match.Status)
             return null;
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(DateTime.Now);
 
         if (match.Status == "Played" && match.Date > today)
             return "Rozegrany mecz nie może mieć daty z przyszłości.";
