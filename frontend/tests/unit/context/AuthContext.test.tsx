@@ -90,6 +90,46 @@ describe('AuthProvider', () => {
 
     expect(result.current.roles).toEqual([])
   })
+
+  it('ignores a corrupted teamId', () => {
+    localStorage.setItem('token', 'stored')
+    localStorage.setItem('teamId', '{broken')
+
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    expect(result.current.teamId).toBeNull()
+  })
+
+  it.each([
+    ['an object', '{}'],
+    ['a string', '"Coach"'],
+    ['a number', '5'],
+  ])('ignores roles stored as %s', (_, stored) => {
+    localStorage.setItem('token', 'stored')
+    localStorage.setItem('roles', stored)
+
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    expect(result.current.roles).toEqual([])
+  })
+
+  it('keeps only the text entries of a stored roles list', () => {
+    localStorage.setItem('token', 'stored')
+    localStorage.setItem('roles', JSON.stringify(['Coach', 5, null, 'Analyst']))
+
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    expect(result.current.roles).toEqual(['Coach', 'Analyst'])
+  })
+
+  it('ignores a teamId that is not a number', () => {
+    localStorage.setItem('token', 'stored')
+    localStorage.setItem('teamId', '"7"')
+
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    expect(result.current.teamId).toBeNull()
+  })
 })
 
 describe('useAuth', () => {
