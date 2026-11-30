@@ -208,8 +208,9 @@ describe('adding a match', () => {
     return screen.getByRole('dialog')
   }
 
-  async function fillBasics(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
-    fireEvent.change(within(dialog).getByLabelText(/Data/), { target: { value: '2025-10-04' } })
+  // The test clock is 2025-06-15, so a played match needs an earlier date and a planned one a later date.
+  async function fillBasics(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, date = '2025-05-04') {
+    fireEvent.change(within(dialog).getByLabelText(/Data/), { target: { value: date } })
     await user.type(within(dialog).getByLabelText(/Przeciwnik/), 'Zeta')
     await user.type(within(dialog).getByLabelText(/Sezon/), '2026/27')
   }
@@ -230,7 +231,7 @@ describe('adding a match', () => {
     expect(backend.created).toEqual([
       {
         status: 'Played',
-        date: '2025-10-04',
+        date: '2025-05-04',
         opponent: 'Zeta',
         season: '2026/27',
         teamId: 1,
@@ -254,7 +255,7 @@ describe('adding a match', () => {
 
     expect(within(dialog).getByText('Zaplanuj mecz')).toBeInTheDocument()
     expect(within(dialog).queryByLabelText('Bramki strzelone')).not.toBeInTheDocument()
-    await fillBasics(user, dialog)
+    await fillBasics(user, dialog, '2025-10-04')
     await user.click(within(dialog).getByRole('button', { name: 'Dodaj' }))
 
     await waitFor(() => expect(backend.created).toHaveLength(1))
@@ -447,7 +448,7 @@ describe('editing a match', () => {
     await user.click(within(rowOf('Alpha')).getByText('Edytuj'))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Zapisz' }))
 
-    expect(await screen.findByText('Nie udało się zaktualizować meczu.')).toBeInTheDocument()
+    expect(await within(screen.getByRole('dialog')).findByText('Nie udało się zaktualizować meczu.')).toBeInTheDocument()
   })
 
   it('discards the changes when cancelled', async () => {
@@ -586,5 +587,83 @@ describe('deleting a match', () => {
 
     expect(await screen.findByText('Nie udało się usunąć meczu.')).toBeInTheDocument()
     expect(screen.getByText('Alpha')).toBeInTheDocument()
+  })
+})
+
+describe('match date rules', () => {
+  const dateInput = () => within(screen.getByRole('dialog')).getByLabelText(/Data/)
+
+  it('allows only today or earlier when adding a played match', async () => {
+    const { user } = setup()
+    await screen.findByText('Alpha')
+
+    await user.click(screen.getByRole('button', { name: 'Dodaj mecz' }))
+
+    expect(dateInput()).toHaveAttribute('max', '2025-06-15')
+    expect(dateInput()).not.toHaveAttribute('min')
+  })
+
+  it('allows only today or later when planning a match', async () => {
+    const { user } = setup()
+    await screen.findByText('Alpha')
+    await user.click(screen.getByRole('button', { name: 'Zaplanowane (2)' }))
+
+    await user.click(screen.getByRole('button', { name: 'Zaplanuj mecz' }))
+
+    expect(dateInput()).toHaveAttribute('min', '2025-06-15')
+    expect(dateInput()).not.toHaveAttribute('max')
+  })
+
+  it('limits the date of an edited played match only once the date is changed', async () => {
+    const { user } = setup()
+    await screen.findByText('Alpha')
+
+    await user.click(within(rowOf('Alpha')).getByText('Edytuj'))
+    expect(dateInput()).not.toHaveAttribute('max')
+
+    fireEvent.change(dateInput(), { target: { value: '2025-09-11' } })
+    expect(dateInput()).toHaveAttribute('max', '2025-06-15')
+
+    fireEvent.change(dateInput(), { target: { value: '2025-09-10' } })
+    expect(dateInput()).not.toHaveAttribute('max')
+  })
+
+  it('keeps a planned match whose date has passed editable while its date is unchanged', async () => {
+    const stale = makeMatch({ id: 7, opponent: 'Eta', date: '2025-01-10', season: '2025/26', status: 'Planned' })
+    const { user } = setup(COACH, [...roster(), stale])
+    await screen.findByText('Alpha')
+    await user.click(screen.getByRole('button', { name: /^Zaplanowane/ }))
+
+    await user.click(within(rowOf('Eta')).getByText('Edytuj'))
+    expect(dateInput()).not.toHaveAttribute('min')
+
+    fireEvent.change(dateInput(), { target: { value: '2025-01-11' } })
+    expect(dateInput()).toHaveAttribute('min', '2025-06-15')
+  })
+
+  it('shows the message of the backend when a match with a future date cannot be finished', async () => {
+    const message = 'Rozegrany mecz nie może mieć daty z przyszłości.'
+    const { user } = setup(COACH, roster(), { failOn: { update: Response.json([message], { status: 400 }) } })
+    await screen.findByText('Alpha')
+    await user.click(screen.getByRole('button', { name: 'Zaplanowane (2)' }))
+    await user.click(within(rowOf('Delta')).getByText('Zakończ mecz'))
+    const dialog = screen.getByRole('dialog')
+
+    await user.type(within(dialog).getByLabelText('Bramki strzelone'), '1')
+    await user.type(within(dialog).getByLabelText('Bramki stracone'), '0')
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz wynik' }))
+
+    expect(await within(dialog).findByText(message)).toBeInTheDocument()
+  })
+
+  it('shows the message of the backend when the date of an edited match is rejected', async () => {
+    const message = 'Zaplanowany mecz musi mieć dzisiejszą lub przyszłą datę.'
+    const { user } = setup(COACH, roster(), { failOn: { update: Response.json([message], { status: 400 }) } })
+    await screen.findByText('Alpha')
+
+    await user.click(within(rowOf('Alpha')).getByText('Edytuj'))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Zapisz' }))
+
+    expect(await within(screen.getByRole('dialog')).findByText(message)).toBeInTheDocument()
   })
 })
