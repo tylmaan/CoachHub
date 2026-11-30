@@ -38,6 +38,22 @@ public class MatchesController : ControllerBase
         return null;
     }
 
+    private static string? ValidateDate(Match match, Match? existing = null)
+    {
+        if (existing is not null && existing.Date == match.Date && existing.Status == match.Status)
+            return null;
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        if (match.Status == "Played" && match.Date > today)
+            return "Rozegrany mecz nie może mieć daty z przyszłości.";
+        
+        if (match.Status == "Planned" && match.Date < today)
+            return "Zaplanowany mecz musi mieć dzisiejszą lub przyszłą datę.";
+
+        return null;
+    }
+
     private async Task<IActionResult> UpdateNote(int id, string field, MatchNoteRequest request)
     {
         var existing = await _matchservice.GetByIdAsync(id);
@@ -87,7 +103,7 @@ public class MatchesController : ControllerBase
         var callerTeamId = User.FindFirstValue("teamId");
         if (callerTeamId is null || int.Parse(callerTeamId) != match.TeamId) return Forbid();
 
-        var statusError = ValidateStatus(match);
+        var statusError = ValidateStatus(match) ?? ValidateDate(match);
         if (statusError is not null) return BadRequest(new[] { statusError });
 
         match.GamePlan = null;
@@ -107,7 +123,7 @@ public class MatchesController : ControllerBase
         var callerTeamId = User.FindFirstValue("teamId");
         if (callerTeamId is null || int.Parse(callerTeamId) != existing.TeamId) return Forbid();
         
-        var statusError = ValidateStatus(match);
+        var statusError = ValidateStatus(match) ?? ValidateDate(match, existing);
         if (statusError is not null) return BadRequest(new[] { statusError });
 
         var success = await _matchservice.UpdateAsync(id, match);
