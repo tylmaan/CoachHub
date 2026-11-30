@@ -39,8 +39,7 @@ describe('Jersey', () => {
     expect(svg.querySelector('text')).toHaveAttribute('fill', '#111111')
   })
 
-  // isLight() divides by 255 instead of 255000, so every colour except pure black counts as "light".
-  it.skip('BUG: writes white numbers on dark shirts', () => {
+  it('writes white numbers on dark shirts', () => {
     const svg = renderJersey({ kit: makeKit({ primaryColor: '#112233' }), number: 7 })
 
     expect(svg.querySelector('text')).toHaveAttribute('fill', '#ffffff')
