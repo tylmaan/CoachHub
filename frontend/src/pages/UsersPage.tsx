@@ -126,7 +126,7 @@ export function UsersPage() {
     async function saveEdit(id: string) {
         setActionError(null)
         try {
-            await updateUser(id, { role: editRole, teamId: editTeamId, fullName: editFullName, photoUrl: editPhotoUrl || null });
+            await updateUser(id, { role: editRole, teamId: editTeamId, fullName: editFullName.trim() || null, photoUrl: editPhotoUrl || null });
             loadUsers();
         } catch {
             setActionError("Nie udało się zapisać zmian.");

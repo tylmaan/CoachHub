@@ -17,7 +17,7 @@ function roleRank(user: UserSummary): number {
 }
 
 export function userLabel(user: UserSummary): string {
-    return user.fullName?.trim() ?? user.email;
+    return user.fullName?.trim() || user.email;
 }
 
 export function userInitials(user: UserSummary): string {

@@ -138,8 +138,7 @@ describe('editing a user (wide layout)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /Wisła/ })).toHaveTextContent('2'))
   })
 
-  // UsersPage sends the cleared field as "", which the backend stores as an empty name.
-  it.skip('BUG: sends no name (null) when the name field was cleared', async () => {
+  it('sends no name (null) when the name field was cleared', async () => {
     const { user, backend } = setup()
     await select(user, 'Ola Asystent')
 
