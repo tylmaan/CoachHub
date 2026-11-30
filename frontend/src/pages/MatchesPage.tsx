@@ -6,6 +6,7 @@ import axios from "axios";
 import { getMatches, createMatch, updateMatch, deleteMatch } from "../api/matchesApi";
 import { getTeams } from "../api/teamsApi";
 import type { Match } from "../types/match";
+import { dateBounds, editDateBounds, todayIso } from "../types/matchSchedule";
 import { useAuth } from "../context/AuthContext";
 import { uploadFile } from "../api/filesApi";
 import { groupCompetitions } from "../constants/competitions";
@@ -17,6 +18,12 @@ function toNullableNumber(value: string): number | null {
 
 function toNullableBool(value: string): boolean | null {
     return value == "" ? null : value === "true";
+}
+
+function serverMessage(err: unknown, fallback: string): string {
+    return axios.isAxiosError(err) && Array.isArray(err.response?.data)
+        ? err.response.data.join(" ")
+        : fallback;
 }
 
 export function MatchesPage() {
@@ -137,11 +144,7 @@ export function MatchesPage() {
             setCreateOpen(false);
             loadMatches();
         } catch (err) {
-            if (axios.isAxiosError(err) && Array.isArray(err.response?.data)) {
-                setFormError(err.response.data.join(" "));
-            } else {
-                setFormError("Nie udało się utworzyć meczu.");
-            }
+            setFormError(serverMessage(err, "Nie udało się utworzyć meczu."));
         }
     }
 
@@ -181,8 +184,8 @@ export function MatchesPage() {
             });
             setEditingId(null);
             loadMatches();
-        } catch {
-            setActionError("Nie udało się zaktualizować meczu.");
+        } catch (err) {
+            setActionError(serverMessage(err, "Nie udało się zaktualizować meczu."));
         }
     }
 
@@ -241,14 +244,18 @@ export function MatchesPage() {
             });
             setFinishTargetId(null);
             navigate(`/matches/${match.id}`);
-        } catch {
-            setFinishError("Nie udało się zakończyć meczu.");
+        } catch (err){
+            setFinishError(serverMessage(err, "Nie udało się zakończyć meczu."));
         }
     }
 
     const visibleMatches = matches.filter((m) => m.status === tab);
     const finishMatch = matches.find((m) => m.id === finishTargetId) ?? null;
     const editScoreEnabled = matches.find((m) => m.id === editingId)?.status === "Played";
+
+    const today = todayIso();
+    const createDateBounds = dateBounds(tab, today);
+    const editingDateBounds = editDateBounds(matches.find((m) => m.id === editingId), editDate, today);
     
     const seasons = [...new Set(visibleMatches.map((m) => m.season))].sort().reverse();
     const seasonFilter = seasons.includes(selectedSeason) ? selectedSeason : (seasons[0] ?? "");
@@ -342,6 +349,8 @@ export function MatchesPage() {
             onRequestFinish={requestFinish}
             onCancelFinish={cancelFinish}
             onConfirmFinish={confirmFinish}
+            createDateBounds={createDateBounds}
+            editDateBounds={editingDateBounds}
         />
     );
 }

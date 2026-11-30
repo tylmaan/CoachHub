@@ -17,7 +17,7 @@ import {
     ToggleButtonGroup,
 } from "@mui/material";
 import type { Match } from "../types/match";
-import { countdownLabel, daysUntil, matchTypeLabel } from "../types/matchSchedule";
+import { countdownLabel, daysUntil, matchTypeLabel, type DateBounds } from "../types/matchSchedule";
 import { MATCH_TYPE_LABELS } from "../constants/labels";
 import { CATEGORY_COLORS, categoryOfMatch } from "../constants/competitions";
 import { BACKEND_ORIGIN } from "../api/axiosInstance";
@@ -106,6 +106,8 @@ interface MatchesPageViewProps {
     onRequestFinish: (id: number) => void;
     onCancelFinish: () => void;
     onConfirmFinish: () => void;
+    createDateBounds: DateBounds;
+    editDateBounds: DateBounds;
 }
 
 export function MatchesPageView({
@@ -186,6 +188,8 @@ export function MatchesPageView({
     onRequestFinish,
     onCancelFinish,
     onConfirmFinish,
+    createDateBounds,
+    editDateBounds,
 }: MatchesPageViewProps) {
     function renderCompetitionOptions() {
         return competitionGroups.flatMap((group) => [
@@ -328,7 +332,7 @@ export function MatchesPageView({
                         <TextField
                             label="Data"
                             type="date"
-                            slotProps={{ inputLabel: { shrink: true } }}
+                            slotProps={{ inputLabel: { shrink: true }, htmlInput: createDateBounds }}
                             value={date}
                             onChange={(e) => onDateChange(e.target.value)}
                             required
@@ -425,11 +429,12 @@ export function MatchesPageView({
             <Dialog open={editingId !== null} onClose={onCancelEdit} fullWidth maxWidth="sm">
                 <Box component="form" onSubmit={(e) => { e.preventDefault(); if (editingId !== null) onSaveEdit(editingId); }}>
                     <DialogTitle>Edytuj mecz</DialogTitle>
+                    {actionError && <Alert severity="error" sx={{ width: "100%" }}>{actionError}</Alert>}
                     <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
                         <TextField
                             label="Data"
                             type="date"
-                            slotProps={{ inputLabel: { shrink: true } }}
+                            slotProps={{ inputLabel: { shrink: true }, htmlInput: editDateBounds }}
                             value={editDate}
                             onChange={(e) => onEditDateChange(e.target.value)}
                             required
