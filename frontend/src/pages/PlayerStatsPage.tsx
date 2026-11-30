@@ -3,6 +3,7 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { Alert, CircularProgress } from '@mui/material';
 import { getPlayerStats } from '../api/playerStatsApi';
 import type { PlayerSeasonStats } from '../types/playerStats';
+import { normalizeText } from '../types/text';
 import { PlayerStatsPageView } from './PlayerStatsPageView';
 
 type SortField = "matches" | "minutes" | "goals" | "assists" | "yellowCards" | "redCards";
@@ -15,6 +16,7 @@ export function PlayerStatsPage() {
     const [selectedSeason, setSelectedSeason] = usePersistentState("playerStats.season", "");
     const [sortField, setSortField] = usePersistentState<SortField>("playerStats.sortField", "goals");
     const [sortAsc, setSortAsc] = usePersistentState("playerStats.sortAsc", false);
+    const [search, setSearch] = usePersistentState("playerStats.search", "");
 
     useEffect(() => {
         getPlayerStats()
@@ -36,9 +38,11 @@ export function PlayerStatsPage() {
 
     const seasons = [...new Set(stats.map((s) => s.season))].sort().reverse();
     const season = seasons.includes(selectedSeason) ? selectedSeason : (seasons[0] || "");
+    const query = normalizeText(search.trim());
 
     const filteredSorted = stats
         .filter((s) => s.season === season)
+        .filter((s) => normalizeText(`${s.firstName} ${s.lastName}`).includes(query))
         .sort((a, b) => {
             const result = a[sortField] - b[sortField];
             return sortAsc ? result : -result;
@@ -56,6 +60,8 @@ export function PlayerStatsPage() {
             sortField={sortField}
             sortAsc={sortAsc}
             onSort={handleSort}
+            search={search}
+            onSearchChange={setSearch}
         />
     );
 }
