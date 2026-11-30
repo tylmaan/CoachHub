@@ -39,6 +39,13 @@ const theme = createTheme({
         body: { fontVariableNumeric: 'tabular-nums' },
       },
     },
+    MuiDialogContent: {
+      styleOverrides: {
+        root: {
+          '.MuiDialogTitle-root + &' : { paddingTop: 12 },
+        },
+      },
+    },
   },          
 })
 
