@@ -12,15 +12,29 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function readStoredRoles(): string[] {
+    try {
+        const parsed: unknown = JSON.parse(localStorage.getItem("roles") || "[]");
+        return Array.isArray(parsed) ? parsed.filter((role): role is string => typeof role === "string") : [];
+    } catch {
+        return [];
+    }
+}
+
+function readStoredTeamId(): number | null {
+    try {
+        const parsed: unknown = JSON.parse(localStorage.getItem("teamId") || "null");
+        return typeof parsed === "number" ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [token, setToken] = useState<string | null>(localStorage.getItem("token"));
     const [email, setEmail] = useState<string | null>(localStorage.getItem("email"));
-    const [roles, setRoles] = useState<string[]> (
-        JSON.parse(localStorage.getItem("roles") || "[]")
-    );
-    const [teamId, setTeamId] = useState<number | null>(
-        JSON.parse(localStorage.getItem("teamId") || "null")
-    );
+    const [roles, setRoles] = useState<string[]> (readStoredRoles());
+    const [teamId, setTeamId] = useState<number | null>(readStoredTeamId());
     
     function login(auth: AuthResponse) {
         localStorage.setItem("token", auth.token);

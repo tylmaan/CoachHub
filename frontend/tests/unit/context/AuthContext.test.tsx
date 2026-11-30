@@ -82,9 +82,7 @@ describe('AuthProvider', () => {
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['jwt-token', 'jwt-token'])
   })
 
-  // A corrupted "roles" or "teamId" entry makes JSON.parse throw during the first render,
-  // so the whole app crashes until the user clears site data.
-  it.skip('BUG: survives corrupted session data in localStorage', () => {
+  it('survives corrupted session data in localStorage', () => {
     localStorage.setItem('token', 'stored')
     localStorage.setItem('roles', '{broken')
 
