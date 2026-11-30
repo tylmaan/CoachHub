@@ -1,10 +1,13 @@
 import {
   countdownLabel,
+  dateBounds,
   daysUntil,
+  editDateBounds,
   matchTypeLabel,
   nextMatches,
   parseMatchDate,
   roundLabel,
+  todayIso,
 } from '@/types/matchSchedule'
 import { makeMatch } from '../../utils/factories'
 
@@ -127,5 +130,53 @@ describe('roundLabel', () => {
 
   it('shows the round of other competitions as is', () => {
     expect(roundLabel(makeMatch({ matchType: 'Cup', round: 'Półfinał' }))).toBe('Półfinał')
+  })
+})
+
+describe('todayIso', () => {
+  it('formats the local date with a zero-padded month and day', () => {
+    expect(todayIso(new Date(2025, 0, 5, 23, 59))).toBe('2025-01-05')
+    expect(todayIso(new Date(2025, 11, 31, 0, 0))).toBe('2025-12-31')
+  })
+
+  it('uses the current date by default', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 2, 9, 12, 0))
+
+    expect(todayIso()).toBe('2026-03-09')
+
+    vi.useRealTimers()
+  })
+})
+
+describe('dateBounds', () => {
+  it('allows only today or later for a planned match', () => {
+    expect(dateBounds('Planned', '2025-06-15')).toEqual({ min: '2025-06-15' })
+  })
+
+  it('allows only today or earlier for a played match', () => {
+    expect(dateBounds('Played', '2025-06-15')).toEqual({ max: '2025-06-15' })
+  })
+})
+
+describe('editDateBounds', () => {
+  const today = '2025-06-15'
+
+  it('puts no limits while the date is unchanged, even if it is already out of range', () => {
+    const stale = makeMatch({ status: 'Planned', date: '2025-01-10' })
+
+    expect(editDateBounds(stale, '2025-01-10', today)).toEqual({})
+  })
+
+  it('applies the rule of the match status once the date is changed', () => {
+    const planned = makeMatch({ status: 'Planned', date: '2025-08-01' })
+    const played = makeMatch({ status: 'Played', date: '2025-03-01' })
+
+    expect(editDateBounds(planned, '2025-08-02', today)).toEqual({ min: today })
+    expect(editDateBounds(played, '2025-03-02', today)).toEqual({ max: today })
+  })
+
+  it('puts no limits when there is no match being edited', () => {
+    expect(editDateBounds(undefined, '2025-08-02', today)).toEqual({})
   })
 })

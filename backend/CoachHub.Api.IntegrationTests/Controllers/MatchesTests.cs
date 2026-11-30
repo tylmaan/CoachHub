@@ -11,13 +11,18 @@ public class MatchesTests : ApiTestBase
 {
     public MatchesTests(CoachHubFactory factory) : base(factory) { }
 
+    private static string DayOffset(int days) =>
+        DateOnly.FromDateTime(DateTime.Now).AddDays(days).ToString("yyyy-MM-dd");
+
+    // A planned match defaults to a future date and a played one to a past date, as the date rules require.
     private static object MatchBody(
         int teamId,
         string status = "Planned",
         int? scoreFor = null,
         int? scoreAgainst = null,
         string opponent = "Rival FC",
-        string? gamePlan = null) => new
+        string? gamePlan = null,
+        string? date = null) => new
     {
         teamId,
         status,
@@ -25,7 +30,7 @@ public class MatchesTests : ApiTestBase
         scoreAgainst,
         opponent,
         season = "2025/26",
-        date = "2025-10-05",
+        date = date ?? DayOffset(status == "Planned" ? 30 : -30),
         isHome = true,
         matchType = "League",
         competition = "Ekstraklasa",
@@ -147,6 +152,43 @@ public class MatchesTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Create_Returns400_ForAPlayedMatchDatedInTheFuture()
+    {
+        var world = await NewWorldAsync();
+
+        var response = await world.As(world.Coach).PostAsJsonAsync(
+            "/api/matches", MatchBody(world.Team.Id, "Played", 1, 0, date: DayOffset(1)));
+
+        ShouldBe(response, HttpStatusCode.BadRequest);
+        (await ReadAsync<string[]>(response)).Should().ContainSingle().Which.Should().Contain("z przyszłości");
+    }
+
+    [Fact]
+    public async Task Create_Returns400_ForAPlannedMatchDatedInThePast()
+    {
+        var world = await NewWorldAsync();
+
+        var response = await world.As(world.Coach).PostAsJsonAsync(
+            "/api/matches", MatchBody(world.Team.Id, "Planned", date: DayOffset(-1)));
+
+        ShouldBe(response, HttpStatusCode.BadRequest);
+        (await ReadAsync<string[]>(response)).Should().ContainSingle().Which.Should().Contain("dzisiejszą lub przyszłą");
+    }
+
+    [Theory]
+    [InlineData("Planned", null, null)]
+    [InlineData("Played", 1, 0)]
+    public async Task Create_Allows_TodayForBothStatuses(string status, int? scoreFor, int? scoreAgainst)
+    {
+        var world = await NewWorldAsync();
+
+        var response = await world.As(world.Coach).PostAsJsonAsync(
+            "/api/matches", MatchBody(world.Team.Id, status, scoreFor, scoreAgainst, date: DayOffset(0)));
+
+        ShouldBe(response, HttpStatusCode.Created);
+    }
+
+    [Fact]
     public async Task Create_Forbids_MatchForForeignTeam()
     {
         var world = await NewWorldAsync();
@@ -197,6 +239,74 @@ public class MatchesTests : ApiTestBase
             $"/api/matches/{world.PlannedMatch.Id}", MatchBody(world.Team.Id, "Played"));
 
         ShouldBe(response, HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Update_Returns400_WhenFinishingAMatchDatedInTheFuture()
+    {
+        var world = await NewWorldAsync();
+        var future = await Factory.WithDbAsync(db => db.AddMatchAsync(
+            world.Team.Id, status: "Planned", scoreFor: null, scoreAgainst: null,
+            date: DateOnly.FromDateTime(DateTime.Now).AddDays(5)));
+
+        var response = await world.As(world.Coach).PutAsJsonAsync(
+            $"/api/matches/{future.Id}", MatchBody(world.Team.Id, "Played", 1, 0, date: DayOffset(5)));
+
+        ShouldBe(response, HttpStatusCode.BadRequest);
+        var saved = await Factory.WithDbAsync(db => db.Matches.SingleAsync(m => m.Id == future.Id));
+        saved.Status.Should().Be("Planned");
+    }
+
+    [Fact]
+    public async Task Update_Returns400_WhenMovingAPlannedMatchToThePast()
+    {
+        var world = await NewWorldAsync();
+
+        var response = await world.As(world.Coach).PutAsJsonAsync(
+            $"/api/matches/{world.PlannedMatch.Id}", MatchBody(world.Team.Id, "Planned", date: DayOffset(-1)));
+
+        ShouldBe(response, HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Update_Returns400_WhenMovingAPlayedMatchToTheFuture()
+    {
+        var world = await NewWorldAsync();
+
+        var response = await world.As(world.Coach).PutAsJsonAsync(
+            $"/api/matches/{world.PlayedMatch.Id}", MatchBody(world.Team.Id, "Played", 2, 1, date: DayOffset(1)));
+
+        ShouldBe(response, HttpStatusCode.BadRequest);
+    }
+
+    // The seeded planned match is dated in the past, like a match whose date passed before anyone finished it.
+    [Fact]
+    public async Task Update_KeepsAStalePlannedMatchEditable_WhenDateAndStatusAreUnchanged()
+    {
+        var world = await NewWorldAsync();
+        var staleDate = world.PlannedMatch.Date.ToString("yyyy-MM-dd");
+
+        var response = await world.As(world.Coach).PutAsJsonAsync(
+            $"/api/matches/{world.PlannedMatch.Id}",
+            MatchBody(world.Team.Id, "Planned", opponent: "Renamed FC", date: staleDate));
+
+        ShouldBe(response, HttpStatusCode.NoContent);
+        var saved = await Factory.WithDbAsync(db => db.Matches.SingleAsync(m => m.Id == world.PlannedMatch.Id));
+        saved.Opponent.Should().Be("Renamed FC");
+    }
+
+    [Fact]
+    public async Task Update_AllowsFinishingAStalePlannedMatch_WithoutChangingItsDate()
+    {
+        var world = await NewWorldAsync();
+        var staleDate = world.PlannedMatch.Date.ToString("yyyy-MM-dd");
+
+        var response = await world.As(world.Coach).PutAsJsonAsync(
+            $"/api/matches/{world.PlannedMatch.Id}", MatchBody(world.Team.Id, "Played", 1, 1, date: staleDate));
+
+        ShouldBe(response, HttpStatusCode.NoContent);
+        var saved = await Factory.WithDbAsync(db => db.Matches.SingleAsync(m => m.Id == world.PlannedMatch.Id));
+        saved.Status.Should().Be("Played");
     }
 
     [Fact]

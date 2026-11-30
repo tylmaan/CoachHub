@@ -38,3 +38,23 @@ export function roundLabel(match: Match): string | null {
     if (!match.round) return null;
     return match.matchType === "League" ? `kolejka ${match.round}` : match.round;
 }
+
+export interface DateBounds {
+    min?: string;
+    max?: string;
+}
+
+export function todayIso(now: Date = new Date()): string {
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${now.getFullYear()}-${month}-${day}`;
+}
+
+export function dateBounds(status: Match["status"], today: string): DateBounds {
+    return status === "Planned" ? { min: today } : { max: today };
+}
+
+export function editDateBounds(match: Match | undefined, editedDate: string, today: string): DateBounds {
+    if (!match || editedDate === match.date) return {};
+    return dateBounds(match.status, today);
+}
