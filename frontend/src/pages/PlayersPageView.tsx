@@ -261,7 +261,7 @@ export function PlayersPageView({
             <Dialog open={createOpen} onClose={onCloseCreate} fullWidth maxWidth="sm">
                 <Box component="form" onSubmit={onCreate}>
                     <DialogTitle>Nowy zawodnik</DialogTitle>
-                    <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2, pt: 1 }}>
+                    <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
                         {formError && <Alert severity="error">{formError}</Alert>}
                         <TextField
                             label="Imię"
@@ -351,7 +351,7 @@ export function PlayersPageView({
             <Dialog open={editingId !== null} onClose={onCancelEdit} fullWidth maxWidth="sm">
                 <Box component="form" onSubmit={(e) => { e.preventDefault(); if (editingId !== null) onSaveEdit(editingId); }}>
                     <DialogTitle>Edytuj zawodnika</DialogTitle>
-                    <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2, pt: 1 }}>
+                    <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
                         <TextField
                             label="Imię"
                             value={editFirstName}

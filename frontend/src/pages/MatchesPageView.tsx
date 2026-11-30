@@ -323,7 +323,7 @@ export function MatchesPageView({
             <Dialog open={createOpen} onClose={onCloseCreate} fullWidth maxWidth="sm">
                 <Box component="form" onSubmit={onCreate}>
                     <DialogTitle>{tab === "Planned" ? "Zaplanuj mecz" : "Nowy mecz"}</DialogTitle>
-                    <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2, pt: 1 }}>
+                    <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
                         {formError && <Alert severity="error" sx={{ width: "100%" }}>{formError}</Alert>}
                         <TextField
                             label="Data"
@@ -425,7 +425,7 @@ export function MatchesPageView({
             <Dialog open={editingId !== null} onClose={onCancelEdit} fullWidth maxWidth="sm">
                 <Box component="form" onSubmit={(e) => { e.preventDefault(); if (editingId !== null) onSaveEdit(editingId); }}>
                     <DialogTitle>Edytuj mecz</DialogTitle>
-                    <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2, pt: 1 }}>
+                    <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
                         <TextField
                             label="Data"
                             type="date"
@@ -533,7 +533,7 @@ export function MatchesPageView({
 
             <Dialog open={finishMatch !== null} onClose={onCancelFinish} fullWidth maxWidth="xs">
                 <DialogTitle>Zakończ mecz: {finishMatch?.opponent}</DialogTitle>
-                <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2, pt: 1 }}>
+                <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
                     {finishError && <Alert severity="error" sx={{ width: "100%" }}>{finishError}</Alert>}
                     <TextField
                         label="Bramki strzelone"

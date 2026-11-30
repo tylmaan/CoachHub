@@ -573,7 +573,7 @@ export function MatchDetailPageView({
                 <DialogTitle>
                     {pickerIsStarting ? `Pozycja: ${pickerPosition}` : "Ławka rezerwowych"}
                 </DialogTitle>
-                <DialogContent sx={{ pt: 1 }}>
+                <DialogContent>
                     <TextField
                         autoFocus
                         fullWidth
@@ -705,7 +705,7 @@ export function MatchDetailPageView({
             <Dialog open={eventOpen} onClose={onCloseEvent} fullWidth maxWidth="xs">
                 <Box component="form" onSubmit={onAddEvent}>
                     <DialogTitle>Dodaj zdarzenie</DialogTitle>
-                    <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
+                    <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
                         <ToggleButtonGroup
                             value={newEventTeam}
                             exclusive

@@ -60,7 +60,7 @@ export function ReportFormDialogView({
         <Dialog open onClose={onClose} fullWidth maxWidth="sm">
             <Box component="form" onSubmit={onSubmit}>
                 <DialogTitle>{isEditing ? "Edytuj raport" : "Nowy raport"}</DialogTitle>
-                    <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
+                    <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
                         {formError && <Alert severity="error">{formError}</Alert>}
                         <TextField
                             label="Tytuł"
