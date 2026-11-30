@@ -217,7 +217,7 @@ export function TeamsPageView({
             <Dialog open={createOpen} onClose={onCloseCreate} fullWidth maxWidth="sm">
                 <Box component="form" onSubmit={onCreate}>
                     <DialogTitle>Nowa drużyna</DialogTitle>
-                    <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
+                    <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
                         {formError && <Alert severity="error">{formError}</Alert>}
                         <TextField
                             label="Nazwa"
@@ -285,7 +285,7 @@ export function TeamsPageView({
             <Dialog open={editingId !== null} onClose={onCancelEdit} fullWidth maxWidth="sm">
                 <Box component="form" onSubmit={(e) => { e.preventDefault(); if (editingId !== null) onSaveEdit(editingId); }}>
                     <DialogTitle>Edytuj drużynę</DialogTitle>
-                    <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
+                    <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
                         <TextField
                             label="Nazwa"
                             value={editName}

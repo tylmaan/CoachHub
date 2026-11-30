@@ -176,7 +176,7 @@ export function UsersPageView({
             <Dialog open={registerOpen} onClose={onCloseRegisterDialog} fullWidth maxWidth="xs">
                 <Box component="form" onSubmit={onRegisterSubmit}>
                     <DialogTitle>Nowe konto</DialogTitle>
-                    <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
+                    <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
                         {registerError && <Alert severity="error">{registerError}</Alert>}
                         <TextField
                             label="Imię i nazwisko"
