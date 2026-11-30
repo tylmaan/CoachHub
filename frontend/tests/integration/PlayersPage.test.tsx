@@ -121,8 +121,7 @@ describe('players list', () => {
       expect(sessionStorage.getItem('players.search')).toBe('"nowak"')
     })
 
-    // normalize() strips combining marks, but "ł" has no decomposition, so "lukasz" never finds "Łukasz".
-    it.skip('BUG: finds players with "ł" when searching without Polish letters', async () => {
+    it('finds players with "ł" when searching without Polish letters', async () => {
       const { user } = setup(undefined, COACH, [makePlayer({ id: 9, firstName: 'Łukasz', lastName: 'Łukaszewski' })])
       await screen.findByText('Łukaszewski')
 
@@ -621,9 +620,7 @@ describe('archiving, restoring and deleting', () => {
     expect(await screen.findByText('Nie udało się usunąć zawodnika.')).toBeInTheDocument()
   })
 
-  // axios gives "" as the body of a 500 without content, and handleDelete treats any string as the message,
-  // so the (empty) message is falsy and nothing is shown to the user.
-  it.skip('BUG: shows a message when the deletion fails with an empty response', async () => {
+  it('shows a message when the deletion fails with an empty response', async () => {
     const { user } = setup({ failOn: { delete: new Response(null, { status: 500 }) } })
     await screen.findByText('Kowalski')
     await user.click(screen.getByRole('tab', { name: 'Archiwum (1)' }))

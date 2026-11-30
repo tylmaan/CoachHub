@@ -16,8 +16,7 @@ describe('userLabel', () => {
     expect(userLabel(makeUser({ fullName: null, email: 'jan@test.local' }))).toBe('jan@test.local')
   })
 
-  // UsersPage sends a cleared name field as "" (see UsersPage handleSave), and the label then renders empty.
-  it.skip('BUG: falls back to the e-mail for an empty or blank name', () => {
+  it('falls back to the e-mail for an empty or blank name', () => {
     expect(userLabel(makeUser({ fullName: '', email: 'jan@test.local' }))).toBe('jan@test.local')
     expect(userLabel(makeUser({ fullName: '   ', email: 'jan@test.local' }))).toBe('jan@test.local')
   })

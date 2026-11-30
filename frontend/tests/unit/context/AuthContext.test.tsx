@@ -82,15 +82,53 @@ describe('AuthProvider', () => {
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['jwt-token', 'jwt-token'])
   })
 
-  // A corrupted "roles" or "teamId" entry makes JSON.parse throw during the first render,
-  // so the whole app crashes until the user clears site data.
-  it.skip('BUG: survives corrupted session data in localStorage', () => {
+  it('survives corrupted session data in localStorage', () => {
     localStorage.setItem('token', 'stored')
     localStorage.setItem('roles', '{broken')
 
     const { result } = renderHook(() => useAuth(), { wrapper })
 
     expect(result.current.roles).toEqual([])
+  })
+
+  it('ignores a corrupted teamId', () => {
+    localStorage.setItem('token', 'stored')
+    localStorage.setItem('teamId', '{broken')
+
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    expect(result.current.teamId).toBeNull()
+  })
+
+  it.each([
+    ['an object', '{}'],
+    ['a string', '"Coach"'],
+    ['a number', '5'],
+  ])('ignores roles stored as %s', (_, stored) => {
+    localStorage.setItem('token', 'stored')
+    localStorage.setItem('roles', stored)
+
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    expect(result.current.roles).toEqual([])
+  })
+
+  it('keeps only the text entries of a stored roles list', () => {
+    localStorage.setItem('token', 'stored')
+    localStorage.setItem('roles', JSON.stringify(['Coach', 5, null, 'Analyst']))
+
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    expect(result.current.roles).toEqual(['Coach', 'Analyst'])
+  })
+
+  it('ignores a teamId that is not a number', () => {
+    localStorage.setItem('token', 'stored')
+    localStorage.setItem('teamId', '"7"')
+
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    expect(result.current.teamId).toBeNull()
   })
 })
 
