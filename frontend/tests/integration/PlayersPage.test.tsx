@@ -620,9 +620,7 @@ describe('archiving, restoring and deleting', () => {
     expect(await screen.findByText('Nie udało się usunąć zawodnika.')).toBeInTheDocument()
   })
 
-  // axios gives "" as the body of a 500 without content, and handleDelete treats any string as the message,
-  // so the (empty) message is falsy and nothing is shown to the user.
-  it.skip('BUG: shows a message when the deletion fails with an empty response', async () => {
+  it('shows a message when the deletion fails with an empty response', async () => {
     const { user } = setup({ failOn: { delete: new Response(null, { status: 500 }) } })
     await screen.findByText('Kowalski')
     await user.click(screen.getByRole('tab', { name: 'Archiwum (1)' }))

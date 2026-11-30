@@ -176,11 +176,10 @@ export function PlayersPage() {
             await deletePlayer(id);
             loadPlayers();
         } catch (err){
-            setActionError(
-                axios.isAxiosError(err) && typeof err.response?.data === "string"
-                    ? err.response.data
-                    : "Nie udało się usunąć zawodnika."
-            );
+            const message = axios.isAxiosError(err) && typeof err.response?.data === "string" 
+                ? err.response.data
+                : "";
+            setActionError(message || "Nie udało się usunąć zawodnika.");
         }
     }
 
