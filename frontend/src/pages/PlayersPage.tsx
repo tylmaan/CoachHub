@@ -8,15 +8,12 @@ import { useAuth } from "../context/AuthContext";
 import { uploadFile } from '../api/filesApi';
 import { PlayersPageView } from './PlayersPageView';
 import {POSITIONS} from "../constants/labels";
+import { normalizeText } from "../types/text";
 
 type SortField = "lastName" | "position" | "jerseyNumber" | "age";
 
 function toNullableNumber(value: string): number | null {
     return value === "" ? null : Number(value);
-}
-
-function normalize(value: string): string {
-    return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
 export function PlayersPage() {
@@ -236,9 +233,9 @@ export function PlayersPage() {
     const archivedPlayers = players.filter((p) => p.archivedAt !== null);
     const viewPlayers = view === "active" ? activePlayers : archivedPlayers;
 
-    const query = normalize(search.trim());
+    const query = normalizeText(search.trim());
     const filteredPlayers = viewPlayers.filter((p) =>
-        normalize(`${p.firstName} ${p.lastName}`).includes(query) 
+        normalizeText(`${p.firstName} ${p.lastName}`).includes(query) 
     );
 
     const sortedPlayers = [...filteredPlayers].sort((a, b) => {

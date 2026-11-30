@@ -121,8 +121,7 @@ describe('players list', () => {
       expect(sessionStorage.getItem('players.search')).toBe('"nowak"')
     })
 
-    // normalize() strips combining marks, but "ł" has no decomposition, so "lukasz" never finds "Łukasz".
-    it.skip('BUG: finds players with "ł" when searching without Polish letters', async () => {
+    it('finds players with "ł" when searching without Polish letters', async () => {
       const { user } = setup(undefined, COACH, [makePlayer({ id: 9, firstName: 'Łukasz', lastName: 'Łukaszewski' })])
       await screen.findByText('Łukaszewski')
 
