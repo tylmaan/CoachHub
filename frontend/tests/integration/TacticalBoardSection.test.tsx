@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { TacticalBoardSection } from '@/components/tactics/TacticalBoardSection'
 import type { TacticalScheme } from '@/types/tacticalScheme'
 import { makeScheme } from '../utils/factories'
@@ -93,10 +93,74 @@ describe('listing boards', () => {
     expect(await screen.findByText('Brak tablic taktycznych.')).toBeInTheDocument()
   })
 
+  it('does not claim there are no boards while they are still loading', async () => {
+    setViewportWidth(DESKTOP)
+    server.use(
+      http.get(`${API}/tacticalschemes/match/5`, async () => {
+        await delay(150)
+        return HttpResponse.json([makeScheme({ id: 1, name: 'Late board' })])
+      }),
+    )
+
+    render(<TacticalBoardSection owner={{ kind: 'match', id: 5 }} canEdit={false} canDelete={false} />)
+
+    expect(screen.queryByText('Brak tablic taktycznych.')).not.toBeInTheDocument()
+    expect(await screen.findByText('Late board')).toBeInTheDocument()
+    expect(screen.queryByText('Brak tablic taktycznych.')).not.toBeInTheDocument()
+  })
+
   it('loads the boards of a report from the report endpoint', async () => {
     setup([makeScheme({ id: 9, name: 'Report board', matchId: null, reportId: 3 })], {}, undefined, { kind: 'report', id: 3 })
 
     expect(await screen.findByText('Report board')).toBeInTheDocument()
+  })
+})
+
+describe('framed card', () => {
+  const card = (title: string) => screen.getByText(title).closest('.MuiPaper-root')
+
+  it('puts the title and the boards in a card, unlike the plain section', async () => {
+    setup(schemes(), { framed: true, title: 'Tablice raportu' })
+
+    expect(await screen.findByText('Corner routine')).toBeInTheDocument()
+    expect(card('Tablice raportu')).toContainElement(screen.getByText('Corner routine'))
+  })
+
+  it('has no card around the plain section', async () => {
+    setup(schemes(), { title: 'Tablice raportu' })
+
+    expect(await screen.findByText('Corner routine')).toBeInTheDocument()
+    expect(card('Tablice raportu')).toBeNull()
+  })
+
+  it('disappears for read-only users when there are no boards', async () => {
+    const { state } = setup([], { framed: true, canEdit: false, title: 'Tablice raportu' })
+
+    await waitFor(() => expect(state.lists).toBe(1))
+    await waitFor(() => expect(screen.queryByText('Tablice raportu')).not.toBeInTheDocument())
+    expect(screen.queryByText('Brak tablic taktycznych.')).not.toBeInTheDocument()
+  })
+
+  it('stays for editors with no boards and offers the new board card across the whole width', async () => {
+    setup([], { framed: true, title: 'Tablice raportu' })
+
+    const newBoard = (await screen.findByText('Nowa tablica')).closest('.MuiCard-root')
+    expect(screen.getByText('Tablice raportu')).toBeInTheDocument()
+    expect(newBoard).toHaveStyle({ gridColumn: '1 / -1' })
+  })
+
+  it('stays for read-only users when there are boards', async () => {
+    setup(schemes(), { framed: true, canEdit: false, canDelete: false, title: 'Tablice raportu' })
+
+    expect(await screen.findByText('Corner routine')).toBeInTheDocument()
+    expect(screen.getByText('Tablice raportu')).toBeInTheDocument()
+  })
+
+  it('stays when the boards cannot be loaded, so the error is visible', async () => {
+    setup([], { framed: true, canEdit: false, title: 'Tablice raportu' }, { failOn: { list: new Response(null, { status: 500 }) } })
+
+    expect(await screen.findByText('Nie udało się pobrać tablic taktycznych.')).toBeInTheDocument()
+    expect(screen.getByText('Tablice raportu')).toBeInTheDocument()
   })
 })
 
