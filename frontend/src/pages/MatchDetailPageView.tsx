@@ -14,7 +14,6 @@ import {
     ListItem,
     IconButton,
     Alert,
-    Divider,
     ToggleButtonGroup,
     ToggleButton,
     Tabs,
@@ -39,6 +38,7 @@ import { Jersey } from "../components/Jersey";
 import { Pitch } from "../components/Pitch";
 import { TacticalBoardSection } from "../components/tactics/TacticalBoardSection";
 import { MatchNotesSection } from "../components/matches/MatchNotesSection";
+import { EventSeparator } from "../components/matches/EventSeparator";
 import type { Kit } from "../types/kit";
 import type { Match } from "../types/match";
 import type { Player } from "../types/player";
@@ -425,6 +425,12 @@ export function MatchDetailPageView({
     const extraTime = displayEvents.filter((de) => de.primary.minute !== null && de.primary.minute > 90);
     const noMinute = displayEvents.filter((de) => de.primary.minute === null);
 
+    const noEvents = (
+        <Typography variant="body2" color="text.secondary" sx={{ px: 1, py: 0.5 }}>
+            Brak zdarzeń.
+        </Typography>
+    )
+
     return (
         <Box>
             <Paper sx={{ p: 3, mb: 3, display: "flex", alignItems: "center", gap: 2 }}>
@@ -674,30 +680,27 @@ export function MatchDetailPageView({
                     {eventError && <Alert severity="error" sx={{ mb: 2 }}>{eventError}</Alert>}
 
                     <Paper sx={{ p: 2 }}>
-                        {firstHalf.length > 0 && (
+                        {displayEvents.length > 0 && (
                             <>
-                                <Typography variant="overline" color="text.secondary">1. połowa</Typography>
-                                {firstHalf.map((de) => renderDisplayEvent(de, sortedEvents))}
+                                <EventSeparator label="1. połowa" strong />
+                                {firstHalf.length > 0 ? firstHalf.map((de) => renderDisplayEvent(de, sortedEvents)) : noEvents}
+                                <EventSeparator label="2. połowa" strong />
+                                {secondHalf.length > 0 ? secondHalf.map((de) => renderDisplayEvent(de, sortedEvents)) : noEvents}
                             </>
-                        )}
-                        {secondHalf.length > 0 && (
-                            <>
-                                <Divider sx={{ my: 1 }} />
-                                <Typography variant="overline" color="text.secondary">2. połowa</Typography>
-                                {secondHalf.map((de) => renderDisplayEvent(de, sortedEvents))}
-                            </>
-                        )}
+                        )}      
                         {extraTime.length > 0 && (
                             <>
-                                <Divider sx={{ my: 1 }} />
-                                <Typography variant="overline" color="text.secondary">Dogrywka</Typography>
+                                <EventSeparator label="Dogrywka" strong />
                                 {extraTime.map((de) => renderDisplayEvent(de, sortedEvents))}
                             </>
                         )}
-                        {noMinute.map((de) => renderDisplayEvent(de, sortedEvents))}
-                        {displayEvents.length === 0 && (
-                            <Typography variant="body2" color="text.secondary">Brak zdarzeń.</Typography>
+                        {noMinute.length > 0 && (
+                            <>
+                                <EventSeparator label="Brak minuty" />
+                                {noMinute.map((de) => renderDisplayEvent(de, sortedEvents))}
+                            </>
                         )}
+                        {displayEvents.length === 0 && noEvents}
                     </Paper>
                 </>
             )}
