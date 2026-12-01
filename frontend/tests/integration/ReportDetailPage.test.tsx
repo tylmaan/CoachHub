@@ -174,10 +174,29 @@ describe('tactical boards of the report', () => {
   })
 
   it('shows read-only users the boards without adding or deleting', async () => {
-    setup({ report: makeReport({ id: 7, canEdit: false }) }, ANALYST)
+    setup({ report: makeReport({ id: 7, canEdit: false }), schemes: [{ id: 1, name: 'Scouting board', data: '{"version":1,"objects":[]}', matchId: null, reportId: 7, createdAt: '2025-10-01T10:00:00Z', updatedAt: '2025-10-02T10:00:00Z' }] }, ANALYST)
 
-    expect(await screen.findByText('Brak tablic taktycznych.')).toBeInTheDocument()
+    expect(await screen.findByText('Scouting board')).toBeInTheDocument()
+    expect(screen.getByText('Tablice taktyczne')).toBeInTheDocument()
     expect(screen.queryByText('Nowa tablica')).not.toBeInTheDocument()
+  })
+
+  it('shows read-only users no board card at all when the report has no boards', async () => {
+    setup({ report: makeReport({ id: 7, canEdit: false, title: 'Scouting report' }) }, ANALYST)
+
+    await screen.findByText('Scouting report')
+    await waitFor(() => expect(screen.queryByText('Tablice taktyczne')).not.toBeInTheDocument())
+    expect(screen.queryByText('Brak tablic taktycznych.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Nowa tablica')).not.toBeInTheDocument()
+  })
+
+  it('keeps the boards in their own card, apart from the report', async () => {
+    setup({ report: makeReport({ id: 7, canEdit: true, title: 'Scouting report' }) })
+
+    const boards = (await screen.findByText('Tablice taktyczne')).closest('.MuiPaper-root')
+    const report = screen.getByText('Scouting report').closest('.MuiPaper-root')
+    expect(boards).not.toBe(report)
+    expect(report).not.toContainElement(screen.getByText('Tablice taktyczne'))
   })
 })
 
