@@ -2,9 +2,12 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getTeams } from '../api/teamsApi';
 import { getMatches } from '../api/matchesApi';
+import { getReports } from '../api/reportsApi';
 import type { TeamSummary } from '../types/team';
 import type { Match } from '../types/match';
+import type { ReportPage } from '../types/report';
 import { nextMatches } from "../types/matchSchedule";
+import { lastResults } from "../types/matchResult";
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import SportsSoccerOutlinedIcon from '@mui/icons-material/SportsSoccerOutlined';
@@ -19,6 +22,7 @@ export function DashboardPage() {
     const isAdmin = roles?.includes('Admin');
     const [team, setTeam] = useState<TeamSummary | null>(null);
     const [matches, setMatches] = useState<Match[]>([]);
+    const [unread, setUnread] = useState<ReportPage | null>(null);
 
     useEffect(() => {
         if (isAdmin) return;
@@ -28,9 +32,13 @@ export function DashboardPage() {
         getMatches()
             .then(setMatches)
             .catch(() => {});
+        getReports({ days: 30, kinds: [], authors: [], unreadOnly: true, highPriorityOnly: false, search: '' })
+            .then(setUnread)
+            .catch(() => {});
     }, [isAdmin]);
 
     const upcoming = nextMatches(matches, 3);
+    const recent = lastResults(matches, 5);
 
     const tiles: Tile[] = isAdmin 
         ?[
@@ -48,5 +56,8 @@ export function DashboardPage() {
         tiles={tiles} 
         team={team} 
         upcoming={upcoming} 
+        recent={recent} 
+        unreadCount={unread?.unreadCount ?? 0}
+        unreadReports={unread?.items.slice(0, 3) ?? []}
     />;
 } 
