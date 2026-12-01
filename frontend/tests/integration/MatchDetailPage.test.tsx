@@ -536,6 +536,77 @@ describe('match events', () => {
     expect(labels).toEqual(["5' Marek Lewy", "20' Adam Nowak", "80' Piotr Zieliński", "105' Adam Nowak"])
   })
 
+  const before = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+  it('puts each section label before its own events', async () => {
+    setup({
+      events: [
+        event({ eventType: 'Goal', minute: 5, playerId: 4 }),
+        event({ eventType: 'YellowCard', minute: 80, playerId: 3 }),
+        event({ eventType: 'RedCard', minute: 105, playerId: 2 }),
+      ],
+    })
+
+    const first = await screen.findByText('1. połowa')
+    const second = screen.getByText('2. połowa')
+    const extra = screen.getByText('Dogrywka')
+    expect(before(first, screen.getByText("5' Marek Lewy"))).toBe(true)
+    expect(before(screen.getByText("5' Marek Lewy"), second)).toBe(true)
+    expect(before(second, screen.getByText("80' Piotr Zieliński"))).toBe(true)
+    expect(before(screen.getByText("80' Piotr Zieliński"), extra)).toBe(true)
+    expect(before(extra, screen.getByText("105' Adam Nowak"))).toBe(true)
+  })
+
+  it('always shows both halves and says so when one of them has no events', async () => {
+    setup({ events: [event({ eventType: 'Goal', minute: 70, playerId: 4 })] })
+
+    expect(await screen.findByText('1. połowa')).toBeInTheDocument()
+    expect(screen.getByText('2. połowa')).toBeInTheDocument()
+    expect(screen.getAllByText('Brak zdarzeń.')).toHaveLength(1)
+    expect(before(screen.getByText('1. połowa'), screen.getByText('Brak zdarzeń.'))).toBe(true)
+    expect(before(screen.getByText('Brak zdarzeń.'), screen.getByText('2. połowa'))).toBe(true)
+  })
+
+  it('does not show extra time when nothing happened in it', async () => {
+    setup({ events: [event({ eventType: 'Goal', minute: 70, playerId: 4 })] })
+
+    await screen.findByText('2. połowa')
+    expect(screen.queryByText('Dogrywka')).not.toBeInTheDocument()
+    expect(screen.queryByText('Brak minuty')).not.toBeInTheDocument()
+  })
+
+  it('shows no section labels when the match has no events at all', async () => {
+    setup()
+
+    expect(await screen.findByText('Brak zdarzeń.')).toBeInTheDocument()
+    expect(screen.getAllByText('Brak zdarzeń.')).toHaveLength(1)
+    expect(screen.queryByText('1. połowa')).not.toBeInTheDocument()
+    expect(screen.queryByText('2. połowa')).not.toBeInTheDocument()
+  })
+
+  it('labels events without a minute after the timed ones', async () => {
+    setup({
+      events: [
+        event({ eventType: 'Goal', minute: null, playerId: 4 }),
+        event({ eventType: 'Goal', minute: 105, playerId: 2 }),
+      ],
+    })
+
+    const label = await screen.findByText('Brak minuty')
+    expect(before(screen.getByText('Dogrywka'), label)).toBe(true)
+    expect(before(screen.getByText("105' Adam Nowak"), label)).toBe(true)
+    expect(before(label, screen.getByText("-' Marek Lewy"))).toBe(true)
+  })
+
+  it('labels events without a minute even when they are the only events', async () => {
+    setup({ events: [event({ eventType: 'Goal', minute: null, playerId: 4 })] })
+
+    const label = await screen.findByText('Brak minuty')
+    expect(screen.getAllByText('Brak zdarzeń.')).toHaveLength(2)
+    expect(before(screen.getByText('2. połowa'), label)).toBe(true)
+    expect(before(label, screen.getByText("-' Marek Lewy"))).toBe(true)
+  })
+
   it('shows the type of each event', async () => {
     setup({ events: [event({ eventType: 'Goal', minute: 5 }), event({ eventType: 'PenaltyGoal', minute: 6 }), event({ eventType: 'RedCard', minute: 7, playerId: 2 })] })
     await screen.findByText("5' Marek Lewy")
