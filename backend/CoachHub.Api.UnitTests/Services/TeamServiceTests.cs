@@ -101,18 +101,116 @@ public class TeamServiceTests : IDisposable
     {
         var team = await _db.Context.AddTeamAsync("T", logoUrl: "/uploads/logo.png");
 
-        var ok = await _sut.DeleteAsync(team.Id);
+        var result = await _sut.DeleteAsync(team.Id);
 
-        ok.Should().BeTrue();
+        result.Should().Be(DeleteTeamResult.Deleted);
         (await _db.NewContext().Teams.CountAsync()).Should().Be(0);
         _files.Received(1).DeleteFile("/uploads/logo.png");
     }
 
     [Fact]
-    public async Task DeleteAsync_ReturnsFalse_WhenMissing()
+    public async Task DeleteAsync_ReturnsNotFound_WhenMissing()
     {
-        (await _sut.DeleteAsync(404)).Should().BeFalse();
+        (await _sut.DeleteAsync(404)).Should().Be(DeleteTeamResult.NotFound);
         _files.DidNotReceiveWithAnyArgs().DeleteFile(default);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ReturnsHasStaff_AndKeepsEverything_WhenTheTeamHasStaff()
+    {
+        var team = await _db.Context.AddTeamAsync("T", logoUrl: "/uploads/logo.png");
+        await _db.Context.AddPlayerAsync(team.Id);
+        await _db.Context.AddUserAsync("coach-1", teamId: team.Id);
+
+        var result = await _sut.DeleteAsync(team.Id);
+
+        result.Should().Be(DeleteTeamResult.HasStaff);
+        var check = _db.NewContext();
+        (await check.Teams.CountAsync()).Should().Be(1);
+        (await check.Players.CountAsync()).Should().Be(1);
+        _files.DidNotReceiveWithAnyArgs().DeleteFile(default);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_IgnoresStaffOfOtherTeams()
+    {
+        var team = await _db.Context.AddTeamAsync("T");
+        var other = await _db.Context.AddTeamAsync("Other");
+        await _db.Context.AddUserAsync("coach-1", teamId: other.Id);
+        await _db.Context.AddUserAsync("admin-1");
+
+        (await _sut.DeleteAsync(team.Id)).Should().Be(DeleteTeamResult.Deleted);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_RemovesAppearancesAndEventsOfItsPlayers()
+    {
+        var team = await _db.Context.AddTeamAsync();
+        var player = await _db.Context.AddPlayerAsync(team.Id);
+        var match = await _db.Context.AddMatchAsync(team.Id);
+        await _db.Context.AddAppearanceAsync(match.Id, player.Id);
+        await _db.Context.AddEventAsync(match.Id, "Goal", player.Id, 10);
+        await _db.Context.AddEventAsync(match.Id, "Goal", null, 70, team: "Them");
+        _db.Context.ChangeTracker.Clear();
+
+        var result = await _sut.DeleteAsync(team.Id);
+
+        result.Should().Be(DeleteTeamResult.Deleted);
+        var check = _db.NewContext();
+        (await check.MatchAppearances.CountAsync()).Should().Be(0);
+        (await check.MatchEvents.CountAsync()).Should().Be(0);
+        (await check.Players.CountAsync()).Should().Be(0);
+        (await check.Matches.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_DoesNotTouchTheDataOfOtherTeams()
+    {
+        var team = await _db.Context.AddTeamAsync("T");
+        var other = await _db.Context.AddTeamAsync("Other");
+        var player = await _db.Context.AddPlayerAsync(team.Id);
+        var otherPlayer = await _db.Context.AddPlayerAsync(other.Id);
+        var match = await _db.Context.AddMatchAsync(team.Id);
+        var otherMatch = await _db.Context.AddMatchAsync(other.Id);
+        await _db.Context.AddAppearanceAsync(match.Id, player.Id);
+        await _db.Context.AddAppearanceAsync(otherMatch.Id, otherPlayer.Id);
+        await _db.Context.AddEventAsync(otherMatch.Id, "Goal", otherPlayer.Id, 5);
+        _db.Context.ChangeTracker.Clear();
+
+        await _sut.DeleteAsync(team.Id);
+
+        var check = _db.NewContext();
+        (await check.Teams.SingleAsync()).Id.Should().Be(other.Id);
+        (await check.MatchAppearances.SingleAsync()).PlayerId.Should().Be(otherPlayer.Id);
+        (await check.MatchEvents.SingleAsync()).PlayerId.Should().Be(otherPlayer.Id);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_DeletesTheFilesOfTheTeamItsPlayersAndItsMatches()
+    {
+        var team = await _db.Context.AddTeamAsync("T", logoUrl: "/uploads/team.png");
+        await _db.Context.AddPlayerAsync(team.Id, photoUrl: "/uploads/player.png");
+        await _db.Context.AddPlayerAsync(team.Id, lastName: "NoPhoto");
+        await _db.Context.AddMatchAsync(team.Id, opponentLogoUrl: "/uploads/opponent.png");
+
+        await _sut.DeleteAsync(team.Id);
+
+        _files.Received(1).DeleteFile("/uploads/team.png");
+        _files.Received(1).DeleteFile("/uploads/player.png");
+        _files.Received(1).DeleteFile("/uploads/opponent.png");
+    }
+
+    [Fact]
+    public async Task DeleteAsync_KeepsTheFilesOfOtherTeams()
+    {
+        var team = await _db.Context.AddTeamAsync("T");
+        var other = await _db.Context.AddTeamAsync("Other", logoUrl: "/uploads/other.png");
+        await _db.Context.AddPlayerAsync(other.Id, photoUrl: "/uploads/other-player.png");
+
+        await _sut.DeleteAsync(team.Id);
+
+        _files.DidNotReceive().DeleteFile("/uploads/other.png");
+        _files.DidNotReceive().DeleteFile("/uploads/other-player.png");
     }
 
     [Fact]

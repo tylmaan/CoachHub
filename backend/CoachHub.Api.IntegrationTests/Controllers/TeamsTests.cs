@@ -291,55 +291,101 @@ public class TeamsTests : ApiTestBase
         });
     }
 
-    // Known defects: the delete fails with an unhandled DbUpdateException
-    // ("FOREIGN KEY constraint failed" -> HTTP 500) instead of a handled response.
-    // Expected once fixed: 204 (with a defined clean-up of the dependents) or 409 Conflict.
-
-    private async Task<HttpStatusCode> DeleteTeamAsStatusAsync(World world, int teamId)
-    {
-        var response = await world.As(world.Admin).DeleteAsync($"/api/teams/{teamId}");
-        return response.StatusCode;
-    }
-
-    [Fact(Skip = "Known bug: deleting a team that has staff members (ApplicationUser.TeamId) throws FOREIGN KEY constraint failed (500)")]
-    public async Task Delete_TeamWithStaff_IsHandledGracefully()
+    [Fact]
+    public async Task Delete_TeamWithStaff_Returns409_AndKeepsTheTeam()
     {
         var world = await NewWorldAsync();
         var team = await Factory.WithDbAsync(db => db.AddTeamAsync("with staff"));
         await Factory.CreateUserAsync(Roles.Coach, team.Id);
 
-        (await DeleteTeamAsStatusAsync(world, team.Id)).Should().BeOneOf(HttpStatusCode.NoContent, HttpStatusCode.Conflict);
+        var response = await world.As(world.Admin).DeleteAsync($"/api/teams/{team.Id}");
+
+        ShouldBe(response, HttpStatusCode.Conflict);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("członków");
+        await Factory.WithDbAsync(async db => (await db.Teams.AnyAsync(t => t.Id == team.Id)).Should().BeTrue());
     }
 
-    [Fact(Skip = "Known bug: deleting a team whose players have match appearances throws FOREIGN KEY constraint failed (500)")]
-    public async Task Delete_TeamWhosePlayersHaveAppearances_IsHandledGracefully()
+    [Fact]
+    public async Task Delete_TeamWithStaffAndMatchData_ChangesNothing()
     {
         var world = await NewWorldAsync();
         var team = await Factory.WithDbAsync(async db =>
         {
-            var t = await db.AddTeamAsync("with appearances");
+            var t = await db.AddTeamAsync("blocked");
+            var player = await db.AddPlayerAsync(t.Id);
+            var match = await db.AddMatchAsync(t.Id);
+            await db.AddAppearanceAsync(match.Id, player.Id);
+            await db.AddEventAsync(match.Id, "Goal", player.Id, 5);
+            return t;
+        });
+        await Factory.CreateUserAsync(Roles.Coach, team.Id);
+
+        ShouldBe(await world.As(world.Admin).DeleteAsync($"/api/teams/{team.Id}"), HttpStatusCode.Conflict);
+
+        await Factory.WithDbAsync(async db =>
+        {
+            (await db.Players.CountAsync(p => p.TeamId == team.Id)).Should().Be(1);
+            (await db.MatchAppearances.CountAsync(a => a.Player!.TeamId == team.Id)).Should().Be(1);
+            (await db.MatchEvents.CountAsync(e => e.Player!.TeamId == team.Id)).Should().Be(1);
+        });
+    }
+
+    [Fact]
+    public async Task Delete_TeamWhosePlayersHaveAppearancesAndEvents_RemovesThemWithTheTeam()
+    {
+        var world = await NewWorldAsync();
+        var team = await Factory.WithDbAsync(async db =>
+        {
+            var t = await db.AddTeamAsync("with match data");
+            var player = await db.AddPlayerAsync(t.Id);
+            var match = await db.AddMatchAsync(t.Id);
+            await db.AddAppearanceAsync(match.Id, player.Id);
+            await db.AddEventAsync(match.Id, "Goal", player.Id, 5);
+            await db.AddEventAsync(match.Id, "Goal", null, 80, team: "Them");
+            return t;
+        });
+
+        ShouldBe(await world.As(world.Admin).DeleteAsync($"/api/teams/{team.Id}"), HttpStatusCode.NoContent);
+
+        await Factory.WithDbAsync(async db =>
+        {
+            (await db.Teams.AnyAsync(t => t.Id == team.Id)).Should().BeFalse();
+            (await db.Players.AnyAsync(p => p.TeamId == team.Id)).Should().BeFalse();
+            (await db.Matches.AnyAsync(m => m.TeamId == team.Id)).Should().BeFalse();
+            (await db.MatchAppearances.AnyAsync(a => a.Match!.TeamId == team.Id)).Should().BeFalse();
+            (await db.MatchEvents.AnyAsync(e => e.Match!.TeamId == team.Id)).Should().BeFalse();
+        });
+    }
+
+    [Fact]
+    public async Task Delete_TeamWithMatchData_LeavesTheOtherTeamsDataAlone()
+    {
+        var world = await NewWorldAsync();
+        var team = await Factory.WithDbAsync(async db =>
+        {
+            var t = await db.AddTeamAsync("to delete");
             var player = await db.AddPlayerAsync(t.Id);
             var match = await db.AddMatchAsync(t.Id);
             await db.AddAppearanceAsync(match.Id, player.Id);
             return t;
         });
+        var appearancesBefore = await Factory.WithDbAsync(db => db.MatchAppearances.CountAsync(a => a.Match!.TeamId == world.Team.Id));
+        appearancesBefore.Should().BeGreaterThan(0);
 
-        (await DeleteTeamAsStatusAsync(world, team.Id)).Should().BeOneOf(HttpStatusCode.NoContent, HttpStatusCode.Conflict);
+        ShouldBe(await world.As(world.Admin).DeleteAsync($"/api/teams/{team.Id}"), HttpStatusCode.NoContent);
+
+        await Factory.WithDbAsync(async db =>
+        {
+            (await db.MatchAppearances.CountAsync(a => a.Match!.TeamId == world.Team.Id)).Should().Be(appearancesBefore);
+            (await db.Teams.AnyAsync(t => t.Id == world.Team.Id)).Should().BeTrue();
+        });
     }
 
-    [Fact(Skip = "Known bug: deleting a team whose players have match events throws FOREIGN KEY constraint failed (500)")]
-    public async Task Delete_TeamWhosePlayersHaveEvents_IsHandledGracefully()
+    [Fact]
+    public async Task Delete_IsAdminOnly()
     {
         var world = await NewWorldAsync();
-        var team = await Factory.WithDbAsync(async db =>
-        {
-            var t = await db.AddTeamAsync("with events");
-            var player = await db.AddPlayerAsync(t.Id);
-            var match = await db.AddMatchAsync(t.Id);
-            await db.AddEventAsync(match.Id, "Goal", player.Id, 5);
-            return t;
-        });
 
-        (await DeleteTeamAsStatusAsync(world, team.Id)).Should().BeOneOf(HttpStatusCode.NoContent, HttpStatusCode.Conflict);
+        ShouldBe(await world.As(world.Coach).DeleteAsync($"/api/teams/{world.SpareTeam.Id}"), HttpStatusCode.Forbidden);
     }
 }

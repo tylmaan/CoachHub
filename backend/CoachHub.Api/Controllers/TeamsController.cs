@@ -156,8 +156,13 @@ public class TeamsController : ControllerBase
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
-        var success = await _teamService.DeleteAsync(id);
-        if (!success) return NotFound();
-        return NoContent();
+        var result = await _teamService.DeleteAsync(id);
+        return result switch
+        {
+            DeleteTeamResult.Deleted => NoContent(),
+            DeleteTeamResult.NotFound => NotFound(),
+            DeleteTeamResult.HasStaff => Conflict("Najpierw przenieś lub usuń wszystkich członków tej drużyny."),
+            _ => StatusCode(500)
+        };
     }
 }
