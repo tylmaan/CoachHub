@@ -25,6 +25,7 @@ import CropSquareIcon from "@mui/icons-material/CropSquare";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 import GroupsIcon from "@mui/icons-material/Groups";
+import DeleteSweepOutlinedIcon from "@mui/icons-material/DeleteSweepOutlined";
 import { TacticalBoard } from "./TacticalBoard";
 import { 
     createObject,
@@ -179,6 +180,11 @@ export function TacticalBoardEditor({
         if (!lineup) return;
         const others = present.objects.filter((o) => !(o.type === "player" && o.side === "own"));
         commit({ ...present, objects: [...others, ...lineupToPlayers(lineup)] });
+        setSelectedId(null);
+    }
+
+    function clearBoard() {
+        commit({ ...present, objects: [] });
         setSelectedId(null);
     }
 
@@ -349,13 +355,34 @@ export function TacticalBoardEditor({
                                         </span>
                                     </Tooltip>
                                 </Box>
-                                {lineup && (
-                                    <Tooltip title="Zastępuje naszych zawodników na tablicy planowanym składem">
-                                        <Button variant="outlined" startIcon={<GroupsIcon />} onClick={insertLineup}>
+                                <ToggleButtonGroup
+                                    orientation={wide ? "vertical" : "horizontal"}
+                                    exclusive
+                                    fullWidth={wide}
+                                    size="small"
+                                    value={null}
+                                >
+                                    {lineup && (
+                                        <ToggleButton
+                                            value="lineup"
+                                            onClick={insertLineup}
+                                            title="Zastępuje naszych zawodników na tablicy planowanym składem"
+                                            sx={{ justifyContent: "flex-start" }}
+                                        >
+                                            <GroupsIcon fontSize="small" sx={{ mr: 1 }} />
                                             Wstaw skład
-                                        </Button>
-                                    </Tooltip>
-                                )}
+                                        </ToggleButton>
+                                    )}
+                                    <ToggleButton
+                                        value="clear"
+                                        onClick={clearBoard}
+                                        disabled={present.objects.length === 0}
+                                        sx={{ justifyContent: "flex-start", color: "error.main" }}
+                                    >
+                                        <DeleteSweepOutlinedIcon fontSize="small" sx={{ mr: 1 }} />
+                                        Wyczyść tablicę
+                                    </ToggleButton>
+                                </ToggleButtonGroup>
                             </Box>
                         </Box>
                     )}
