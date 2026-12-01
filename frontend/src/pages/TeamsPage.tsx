@@ -130,8 +130,11 @@ export function TeamsPage() {
         try {
             await deleteTeam(id);
             loadTeams();
-        } catch {
-            setActionError("Nie udało się usunąć drużyny.")
+        } catch (err){
+            const message = axios.isAxiosError(err) && typeof err.response?.data === "string" 
+                ? err.response.data 
+                : "";
+            setActionError(message || "Nie udało się usunąć drużyny.");
         }
     }
 
