@@ -56,15 +56,39 @@ public class TeamService : ITeamService
         return true;
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<DeleteTeamResult> DeleteAsync(int id)
     {
         var existing = await _context.Teams.FindAsync(id);
-        if (existing is null) return false;
+        if (existing is null) return DeleteTeamResult.NotFound;
+
+        if (await _context.Users.AnyAsync(u => u.TeamId == id)) return DeleteTeamResult.HasStaff;
+
+        var playerPhotos = await _context.Players
+            .Where(p => p.TeamId == id)
+            .Select(p => p.PhotoUrl)
+            .ToListAsync();
+        var opponentLogos = await _context.Matches
+            .Where(m => m.TeamId == id)
+            .Select(m => m.OpponentLogoUrl)
+            .ToListAsync();
+        
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        await _context.MatchEvents
+            .Where(e => e.Player!.TeamId == id).ExecuteDeleteAsync();
+        await _context.MatchAppearances
+            .Where(a => a.Player!.TeamId == id).ExecuteDeleteAsync();
 
         _context.Teams.Remove(existing);
         await _context.SaveChangesAsync();
-        _fileStorageService.DeleteFile(existing.LogoUrl);
-        return true;
+        await transaction.CommitAsync();
+
+        foreach (var url in playerPhotos.Concat(opponentLogos).Append(existing.LogoUrl))
+        {
+            _fileStorageService.DeleteFile(url);
+        }
+        
+        return DeleteTeamResult.Deleted;
     }
 }
     
