@@ -159,7 +159,7 @@ public class TeamsController : ControllerBase
         var result = await _teamService.DeleteAsync(id);
         return result switch
         {
-            DeleteTeamResult.Deleted => NotFound(),
+            DeleteTeamResult.Deleted => NoContent(),
             DeleteTeamResult.NotFound => NotFound(),
             DeleteTeamResult.HasStaff => Conflict("Najpierw przenieś lub usuń wszystkich członków tej drużyny."),
             _ => StatusCode(500)
