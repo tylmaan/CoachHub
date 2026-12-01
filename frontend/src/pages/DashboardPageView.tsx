@@ -33,6 +33,8 @@ export function DashboardPageView({
     unreadCount, 
     unreadReports 
 }: DashboardPageViewProps) {
+    const hasPanels = team !== null && (recent.length > 0 || unreadCount > 0);
+
     return (
         <Box>
             {team && (
@@ -60,13 +62,17 @@ export function DashboardPageView({
                 </Paper>
             )}
 
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 2 }}>
-                <Box sx={{ flex: { xs: '1 1 100%', lg: '1 1 0' }, minWidth: 0 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+                <Box sx={{ flex: { xs: '1 1 100%', lg: '1 1 0' }, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                     {team && <NextMatchesStrip matches={upcoming} teamLeague={team.league} />}
                     <Box
                         sx={{
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                            gridTemplateColumns: {
+                                xs: 'repeat(auto-fit, minmax(160px, 1fr))',
+                                lg: hasPanels ? 'repeat(2, 1fr)' : 'repeat(auto-fit, minmax(160px, 1fr))',
+                            },
+                            flex: 1,
                             gap: 2,
                         }}
                     >
@@ -79,6 +85,7 @@ export function DashboardPageView({
                                     p: 3,
                                     display: 'flex',
                                     flexDirection: 'column',
+                                    justifyContent: 'center',
                                     gap: 1,
                                     textDecoration: 'none',
                                     color: 'inherit',
@@ -91,7 +98,7 @@ export function DashboardPageView({
                         ))}
                     </Box>
                 </Box>
-                {team && (
+                {hasPanels && (
                     <Box
                         sx={{
                             flex: { xs: '1 1 100%', lg: '0 0 340px' },
@@ -99,7 +106,7 @@ export function DashboardPageView({
                             display: 'flex',
                             flexDirection: 'column',
                             gap: 2,
-                            '&:empty': { display: 'none' },
+                            '& > :last-child': { flex: 1 },
                         }}
                     >
                         <RecentResultsPanel matches={recent} />

@@ -26,7 +26,6 @@ export function RecentResultsPanel({ matches }: RecentResultsPanelProps) {
             {matches.map((match) => {
                 const outcome = outcomeOf(match.scoreFor, match.scoreAgainst);
                 const date = parseMatchDate(match.date).toLocaleDateString("pl-PL", { day: "numeric", month: "short" });
-                const venue = match.isHome === null ? "" : match.isHome ? " · Dom" : " · Wyjazd";
                 
                 return (
                     <Box
@@ -62,11 +61,9 @@ export function RecentResultsPanel({ matches }: RecentResultsPanelProps) {
                         >
                             {outcome}
                         </Box>
-                        <Box sx={{ minWidth: 0, flex: 1 }}>
-                            <Typography variant="body2" noWrap>{match.opponent}</Typography>
-                            <Typography variant="caption" color="text.secondary">{date}{venue}</Typography>
-                        </Box>
-                        <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>
+                        <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{match.opponent}</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>{date}</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0, minWidth: 32, textAlign: "right" }}>
                             {match.scoreFor}:{match.scoreAgainst}
                         </Typography>
                     </Box>
