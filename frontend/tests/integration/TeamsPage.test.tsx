@@ -352,6 +352,19 @@ describe('deleting a team', () => {
     expect(await screen.findByText('Nie udało się usunąć drużyny.')).toBeInTheDocument()
     expect(screen.getByText('Wisła')).toBeInTheDocument()
   })
+
+  it('shows the reason given by the backend when the team still has staff', async () => {
+    const reason = 'Najpierw przenieś lub usuń wszystkich członków tej drużyny.'
+    const { user } = setup({ failOn: { delete: new Response(reason, { status: 409 }) } })
+    await screen.findByText('Cracovia')
+    await user.click(within(cardOf('Cracovia')).getByRole('button', { name: 'Usuń' }))
+
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Usuń' }))
+
+    expect(await screen.findByText(reason)).toBeInTheDocument()
+    expect(screen.queryByText('Nie udało się usunąć drużyny.')).not.toBeInTheDocument()
+    expect(screen.getByText('Cracovia')).toBeInTheDocument()
+  })
 })
 
 describe('access', () => {
