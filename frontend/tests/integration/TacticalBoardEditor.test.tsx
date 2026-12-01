@@ -471,6 +471,92 @@ describe('inserting the planned lineup', () => {
   })
 })
 
+describe('clearing the board', () => {
+  const objects = () => [
+    player('own1', 0.3, 0.3, '5'),
+    player('opp1', 0.6, 0.6, '3', 'opponent'),
+    { id: 't1', type: 'text', x: 0.5, y: 0.5, text: 'Note' } as BoardObject,
+  ]
+
+  it('is offered to editors next to the other actions', () => {
+    setup(objects(), { lineup: [{ label: '1', x: 0.5, y: 0.9 }] })
+
+    expect(screen.getByRole('button', { name: 'Wyczyść tablicę' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Wstaw skład' })).toBeInTheDocument()
+  })
+
+  it('is not offered in read-only mode', () => {
+    setup(objects(), { canEdit: false })
+
+    expect(screen.queryByRole('button', { name: 'Wyczyść tablicę' })).not.toBeInTheDocument()
+  })
+
+  it('is disabled while the board is empty', () => {
+    setup()
+
+    expect(screen.getByRole('button', { name: 'Wyczyść tablicę' })).toBeDisabled()
+  })
+
+  it('removes every object, whatever its type', async () => {
+    const { user } = setup(objects())
+    expect(objectIds()).toHaveLength(3)
+
+    await user.click(screen.getByRole('button', { name: 'Wyczyść tablicę' }))
+
+    expect(objectIds()).toEqual([])
+    expect(screen.getByRole('button', { name: 'Wyczyść tablicę' })).toBeDisabled()
+  })
+
+  it('drops the selection', async () => {
+    const { user } = setup(objects())
+    click({ x: 0.3, y: 0.3 }, objectEl('own1').querySelector('circle')!)
+    expect(screen.getByText('Usuń')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Wyczyść tablicę' }))
+
+    expect(screen.queryByText('Usuń')).not.toBeInTheDocument()
+    expect(screen.getByText('Zaznacz obiekt na boisku albo wybierz narzędzie i kliknij boisko.')).toBeInTheDocument()
+  })
+
+  it('can be undone and redone', async () => {
+    const { user } = setup(objects())
+    await user.click(screen.getByRole('button', { name: 'Wyczyść tablicę' }))
+
+    await user.click(screen.getByLabelText('Cofnij'))
+    expect(objectIds()).toEqual(['own1', 'opp1', 't1'])
+
+    await user.click(screen.getByLabelText('Ponów'))
+    expect(objectIds()).toEqual([])
+  })
+
+  it('keeps the chosen tool', async () => {
+    const { user } = setup(objects())
+    await user.click(screen.getByRole('button', { name: 'Rywal' }))
+
+    await user.click(screen.getByRole('button', { name: 'Wyczyść tablicę' }))
+
+    expect(screen.getByRole('button', { name: 'Rywal' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('saves the empty board', async () => {
+    const { user, save } = setup(objects())
+
+    await user.click(screen.getByRole('button', { name: 'Wyczyść tablicę' }))
+
+    await waitFor(() => expect(save.calls).toBe(1), { timeout: 3000 })
+    expect(savedObjects(save.body)).toEqual([])
+  })
+
+  it('never shows the actions as selected tools', async () => {
+    const { user } = setup([player('own1', 0.3, 0.3, '5')], { lineup: [{ label: '1', x: 0.5, y: 0.9 }] })
+
+    await user.click(screen.getByRole('button', { name: 'Wstaw skład' }))
+
+    expect(screen.getByRole('button', { name: 'Wstaw skład' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Zaznacz' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
 describe('saving', () => {
   it('saves changes automatically with the name and the board', async () => {
     const { user, save } = setup()
