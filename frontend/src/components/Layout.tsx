@@ -83,7 +83,7 @@ export function Layout() {
                     </IconButton>
                 </Toolbar>
             </AppBar>
-            <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: "1200px", mx: "auto" }}>
+            <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: {xs:"1200px", xl:"1600px"}, mx: "auto" }}>
                 <Outlet />
             </Box>
         </Box>

@@ -3,8 +3,12 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Jersey } from "../components/Jersey";
 import type { TeamSummary } from '../types/team';
 import type { Match } from '../types/match';
+import type { Report } from '../types/report';
+import type { PlayedMatch } from '../types/matchResult';
 import { BACKEND_ORIGIN } from '../api/axiosInstance';
 import { NextMatchesStrip } from '../components/dashboard/NextMatchesStrip';
+import { RecentResultsPanel } from '../components/dashboard/RecentResultsPanel';
+import { UnreadReportsPanel } from '../components/dashboard/UnreadReportsPanel';
 
 export interface Tile {
     label: string;
@@ -16,9 +20,21 @@ interface DashboardPageViewProps {
     tiles: Tile[];
     team: TeamSummary | null;
     upcoming: Match[];
+    recent: PlayedMatch[];
+    unreadCount: number;
+    unreadReports: Report[];
 }
 
-export function DashboardPageView({ tiles, team, upcoming }: DashboardPageViewProps) {
+export function DashboardPageView({ 
+    tiles, 
+    team, 
+    upcoming, 
+    recent, 
+    unreadCount, 
+    unreadReports 
+}: DashboardPageViewProps) {
+    const hasPanels = team !== null && (recent.length > 0 || unreadCount > 0);
+
     return (
         <Box>
             {team && (
@@ -46,34 +62,57 @@ export function DashboardPageView({ tiles, team, upcoming }: DashboardPageViewPr
                 </Paper>
             )}
 
-            {team && <NextMatchesStrip matches={upcoming} teamLeague={team.league} />}
-
-            <Box
-                sx={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-                    gap: 2,
-                }}
-            >
-                {tiles.map((tile) => (
-                    <Paper
-                        key={tile.path}
-                        component={RouterLink}
-                        to={tile.path}
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+                <Box sx={{ flex: { xs: '1 1 100%', lg: '1 1 0' }, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                    {team && <NextMatchesStrip matches={upcoming} teamLeague={team.league} />}
+                    <Box
                         sx={{
-                            p: 3,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 1,
-                            textDecoration: 'none',
-                            color: 'inherit',
-                            "&:hover": { backgroundColor: 'action.hover' },
+                            display: 'grid',
+                            gridTemplateColumns: {
+                                xs: 'repeat(auto-fit, minmax(160px, 1fr))',
+                                lg: hasPanels ? 'repeat(2, 1fr)' : 'repeat(auto-fit, minmax(160px, 1fr))',
+                            },
+                            flex: 1,
+                            gap: 2,
                         }}
                     >
-                        {tile.icon}
-                        <Typography variant="subtitle1">{tile.label}</Typography>
-                    </Paper>
-                ))}
+                        {tiles.map((tile) => (
+                            <Paper
+                                key={tile.path}
+                                component={RouterLink}
+                                to={tile.path}
+                                sx={{
+                                    p: 3,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    justifyContent: 'center',
+                                    gap: 1,
+                                    textDecoration: 'none',
+                                    color: 'inherit',
+                                    "&:hover": { backgroundColor: 'action.hover' },
+                                }}
+                            >
+                                {tile.icon}
+                                <Typography variant="subtitle1">{tile.label}</Typography>
+                            </Paper>
+                        ))}
+                    </Box>
+                </Box>
+                {hasPanels && (
+                    <Box
+                        sx={{
+                            flex: { xs: '1 1 100%', lg: '0 0 340px' },
+                            minWidth: 0,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 2,
+                            '& > :last-child': { flex: 1 },
+                        }}
+                    >
+                        <RecentResultsPanel matches={recent} />
+                        <UnreadReportsPanel unreadCount={unreadCount} reports={unreadReports} />
+                    </Box>
+                )}
             </Box>
         </Box>
     );
