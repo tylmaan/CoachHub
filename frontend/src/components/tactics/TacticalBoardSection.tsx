@@ -11,6 +11,7 @@ import {
     DialogTitle,
     TextField,
     Typography,
+    Paper
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
@@ -27,6 +28,7 @@ interface TacticalBoardSectionProps {
     canDelete: boolean;
     lineup?: BoardLineupSlot[];
     title?: string;
+    framed?: boolean;
 }
 
 export function TacticalBoardSection({ 
@@ -34,7 +36,8 @@ export function TacticalBoardSection({
     canEdit,
     canDelete,
     lineup,
-    title = "Taktyka"
+    title = "Taktyka",
+    framed = false
 }: TacticalBoardSectionProps) {
     const [editing, setEditing] = useState<TacticalScheme | null>(null);
     const [schemes, setSchemes] = useState<TacticalScheme[]>([]);
@@ -43,11 +46,13 @@ export function TacticalBoardSection({
     const [newName, setNewName] = useState("");
     const [createError, setCreateError] = useState<string | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<TacticalScheme | null>(null);
+    const [loaded, setLoaded] = useState(false);
 
     useEffect(() => {
         getSchemesByOwner(owner.kind, owner.id)
             .then(setSchemes)
-            .catch(() => setError("Nie udało się pobrać tablic taktycznych."));
+            .catch(() => setError("Nie udało się pobrać tablic taktycznych."))
+            .finally(() => setLoaded(true));
     }, [owner.kind, owner.id]);
 
     function closeCreate() {
@@ -88,18 +93,22 @@ export function TacticalBoardSection({
         }
     }
 
-    return (
-        <Box sx={{ mt: 4 }}>
+    if (framed && loaded && !error && schemes.length === 0 && !canEdit) return null;
+
+    const body = (
+        <>
             <Typography variant="h6" sx={{ mb: 2 }}>{title}</Typography>
 
             {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
             <Box sx={{ 
                 display: "grid", 
-                gridTemplateColumns: {
-                    xs: "repeat(auto-fill, minmax(140px, 1fr))",
-                    sm: "repeat(auto-fill, minmax(180px, 1fr))",
-                },
+                gridTemplateColumns: framed
+                    ? "repeat(auto-fill, minmax(130px, 1fr))"
+                    : {
+                        xs: "repeat(auto-fill, minmax(140px, 1fr))",
+                        sm: "repeat(auto-fill, minmax(180px, 1fr))",
+                    },
                 gap: 2 
             }}>
                 {schemes.map((scheme) => (
@@ -112,12 +121,12 @@ export function TacticalBoardSection({
                     />
                 ))}
                 {canEdit && (
-                    <Card variant="outlined" sx={{ borderStyle: "dashed" }}>
+                    <Card variant="outlined" sx={{ borderStyle: "dashed", ...(framed && { gridColumn: "1 / -1" }) }}>
                         <CardActionArea
                             onClick={() => setCreateOpen(true)}
                             sx={{
                                 height: "100%",
-                                minHeight: 160,
+                                minHeight: framed ? 56 : 160,
                                 display: "flex",
                                 flexDirection: "column",
                                 alignItems: "center",
@@ -133,7 +142,7 @@ export function TacticalBoardSection({
                 )}
             </Box>
 
-            {schemes.length === 0 && !canEdit && (
+            {loaded && !error && schemes.length === 0 && !canEdit && (
                 <Typography color="text.secondary">Brak tablic taktycznych.</Typography>
             )}
 
@@ -176,6 +185,10 @@ export function TacticalBoardSection({
                 onConfirm={handleDelete}
                 onCancel={() => setDeleteTarget(null)}
             />
-        </Box>
+        </>
     );
+
+    return framed
+        ? <Paper sx={{ p: 2.5 }}>{body}</Paper>
+        : <Box sx={{ mt: 4 }}>{body}</Box>;
 }
